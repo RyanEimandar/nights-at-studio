@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111014">
+  <meta name="description"
+    content="Explore a deserted cartoon studio in this original first-person horror game. Bring back three missing pieces of equipment before the cast finds you.">
+  <link rel="icon" href="./arcade.svg" type="image/svg+xml">
+  <link rel="preload" href="./art/soundstage.webp" as="image">
+  <title>Nights at the Studio by Ryan Eimandar</title>
+</head>
+
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="brand"><img src="./arcade.svg" alt="" width="34" height="34"><span>RYAN EIMANDAR’S
+          <b>ARCADE</b></span></div>
+      <div class="tools"><button id="sound" class="utility" aria-pressed="true"><i data-icon="volume"></i><span>Sound
+            on</span></button><span class="divider"></span><button class="utility square" id="fullscreen"
+          aria-label="Enter fullscreen" title="Enter fullscreen"><i data-icon="expand"></i></button></div>
+    </div>
+  </header>
+  <main>
+    <section id="screen" class="screen" aria-label="Game screen">
+      <div class="poster"></div>
+      <div id="viewport"></div>
+      <div class="scanlines"></div>
+      <div class="frame-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="feed-top"><span class="rec"><b></b> REC</span><span id="feed-name">CAM 01 <em>/</em> STUDIO
+          FEED</span></div>
+      <div class="feed-right" aria-hidden="true"><span class="signal"><i></i><i></i><i></i><i></i></span> SP</div>
+      <div id="lobby" class="lobby">
+        <div class="genre"><span></span> FIRST-PERSON SURVIVAL HORROR</div>
+        <h1><span>NIGHTS AT</span><strong>THE STUDIO</strong></h1>
+        <p>The studio is closed. The cast is still here.<br>Find the missing equipment before they find you.</p>
+        <div class="actions"><button class="primary" id="start"><i data-icon="play"></i>Play game</button><button
+            class="secondary" id="help"><i data-icon="controls"></i>How to play</button></div>
+      </div>
+      <div class="feed-bottom"><span id="tape">TAPE 001</span><span class="timecode"><i data-icon="tape"></i><span
+            id="clock">00:00:00</span></span></div>
+      <div id="hud" hidden>
+        <button id="pause" class="hud-pause" title="Pause game" aria-label="Pause game"><i
+            data-icon="pause"></i></button>
+        <div class="reticle"></div>
+        <div class="game-vignette"></div>
+        <div id="notice" aria-live="polite"></div>
+        <button id="interact" hidden></button>
+        <div id="touch-controls">
+          <div id="pad" aria-label="Movement joystick"><span></span></div><button id="sprint"
+            aria-pressed="false">Sprint</button>
+        </div>
+      </div>
+      <div id="overlay" class="overlay" hidden>
+        <div class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+          <div class="panel-label" id="panel-label"></div>
+          <h2 id="panel-title"></h2>
+          <div id="panel-body"></div>
+          <div class="actions" id="panel-actions"></div>
+        </div>
+      </div>
+    </section>
+    <section class="inventory" aria-labelledby="inventory-title">
+      <div class="section-title">
+        <div class="section-name"><i data-icon="case"></i>
+          <h2 id="inventory-title">Equipment checklist</h2>
+        </div><span class="counter"><b id="count">0 / 3</b> RECOVERED</span>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+    <footer><span><i data-icon="headphones"></i> Headphones recommended</span><span class="footer-right"><b></b> <span
+          id="system-state">SYSTEM READY</span></span></footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
