@@ -1,6 +1,6 @@
 # Nights at the Studio
 
-![Nights at the Studio cover art](./cover.png)
+![Nights at the Studio cover art](./arts/cover.png)
 
 Find the microphone, green screen, and camera before Hemlock Hare or Reel Jack catches you.
 
