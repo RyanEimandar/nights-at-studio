@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { AudioDesk } from './sound'
 import { canStand, CAST, cellAt, ITEMS, pathBetween, START, TILE, visible, type Cell } from './layout'
-import { puppet } from './models'
+import { reelJack } from './models'
+import { hemlockHare } from './hemlock'
 import { createStudio } from './studio'
 
 interface Callbacks {
@@ -21,7 +22,7 @@ export class StudioGame {
   private camera=new T.PerspectiveCamera(68,1,.06,85)
   private stage= createStudio(this.scene)
   private cast=CAST.map((c,i)=>({
-    ...puppet(i===0), route:[] as Cell[], patrol:0, memory:0, target:c.cell, repath:0, stride:i*2,
+    ...(i===0 ? hemlockHare() : reelJack()), route:[] as Cell[], patrol:0, memory:0, target:c.cell, repath:0, stride:i*2,
   }))
   private mode: Phase='idle'
   private keys=new Set<string>()
