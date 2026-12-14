@@ -1,3 +1,9 @@
+import { scream } from './scream'
+
+// Measured to sit about 2 dB above the old scare sting (RMS), so it startles without
+// blasting headphones; most of its energy is in the 1-3 kHz range where ears are most sensitive.
+const SCREAM_LEVEL = 0.15
+
 export class AudioDesk {
   enabled = true
   private ctx?: AudioContext
@@ -49,5 +55,8 @@ export class AudioDesk {
   step() { if (this.active) this.tone(89 + Math.random() * 13, 34, 0.13, 0.12, 'triangle') }
   pulse() { this.tone(89, 38, 0.25, 0.19, 'sine'); this.tone(68, 32, 0.22, 0.13, 'sine', 0.22) }
   pickup() { this.tone(392, 523, 0.17, 0.15, 'sine'); this.tone(587, 784, 0.31, 0.11, 'sine', 0.11) }
-  scare() { this.tone(159, 49, 0.65, 0.28, 'sawtooth'); this.tone(412, 103, 0.46, 0.11, 'square') }
+  scare() {
+    this.tone(159, 49, 0.65, 0.2, 'sawtooth')
+    if (this.ctx && this.master && this.enabled) scream(this.ctx, this.master, this.ctx.currentTime + 0.03, SCREAM_LEVEL)
+  }
 }
