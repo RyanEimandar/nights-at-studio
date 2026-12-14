@@ -15,6 +15,7 @@ interface Callbacks {
   end(won: boolean, name: string): void
 }
 type Phase = 'idle'|'playing'|'paused'|'scare'|'ended'
+const SCARE_RED=new T.Color(0x3d0812)
 
 export class StudioGame {
   private renderer: T.WebGLRenderer
@@ -42,10 +43,18 @@ export class StudioGame {
   private lastFrame=0
   private scareTime=0
   private scareIndex=0
+  private scareMotion=true
+  private showingScare=false
+  private twitchTime=0
+  private twitch=new T.Vector3()
   private drag?: { id:number; x:number; y:number }
   private scareScene=new T.Scene()
   private scareCamera=new T.PerspectiveCamera(55,1,.02,12)
   private scareHeads=this.cast.map(c=>c.head.clone())
+  private scareSky=new T.HemisphereLight(0xf9dced,0x5d375d,1.3)
+  private scareKey=new T.PointLight(0xffddb0,18)
+  private scareRim=new T.PointLight(0xb077ff,20)
+  private scareBackground=new T.Color(0x150e19)
   private observer: ResizeObserver
   constructor(private view: HTMLElement, private audio:AudioDesk, private ui:Callbacks) {
     this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -62,10 +71,9 @@ export class StudioGame {
     const fill=new T.PointLight(0xb9a2d1,3.5,6)
     this.camera.add(fill)
     for(const c of this.cast) this.scene.add(c.root)
-    this.scareScene.background=new T.Color(0x150e19)
-    this.scareScene.add(new T.HemisphereLight(0xf9dced,0x5d375d,1.3))
-    const key=new T.PointLight(0xffddb0,18);key.position.set(-1.4,1.15,1.7);this.scareScene.add(key)
-    const rim=new T.PointLight(0xb077ff,20);rim.position.set(1.3,.3,-.3);this.scareScene.add(rim)
+    this.scareScene.background=this.scareBackground.clone()
+    this.scareKey.position.set(-1.4,1.15,1.7);this.scareRim.position.set(1.3,.3,-.3)
+    this.scareScene.add(this.scareSky,this.scareKey,this.scareRim)
     this.scareHeads.forEach(head=>{head.position.set(0,0,0);this.scareScene.add(head)})
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(view)
     document.addEventListener('keydown',e=>{
@@ -108,10 +116,14 @@ export class StudioGame {
     if(!w||!h)return
     this.renderer.setSize(w,h,false)
     for(const cam of [this.camera,this.scareCamera]){cam.aspect=w/h;cam.updateProjectionMatrix()}
-    if(this.mode==='paused') this.renderer.render(this.scene,this.camera)
+    // Resizing clears the canvas, so redraw whatever is frozen behind the pause or end panel.
+    if(this.mode==='paused'||this.mode==='ended'){
+      if(this.showingScare) this.renderer.render(this.scareScene,this.scareCamera)
+      else this.renderer.render(this.scene,this.camera)
+    }
   }
   start() {
-    this.recovered.clear();this.nearest=-1;this.hunted=false;this.ui.near(-1);this.ui.threat(false)
+    this.recovered.clear();this.nearest=-1;this.hunted=false;this.showingScare=false;this.ui.near(-1);this.ui.threat(false)
     this.elapsed=0;this.lastSecond=-1;this.stepTime=0;this.lightTime=0;this.pulseTime=0
     this.yaw=0;this.pitch=-.025
     this.camera.position.set(START[0]*TILE,1.6,START[1]*TILE)
@@ -149,18 +161,7 @@ export class StudioGame {
   }
   private frame(now:number){
     const dt=Math.min(.06,Math.max(0,(now-this.lastFrame)/1000));this.lastFrame=now
-    if(this.mode==='scare'){
-      this.scareTime+=dt
-      const t=Math.min(1,this.scareTime/.28)
-      const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
-      this.scareCamera.position.set(0,0,lowMotion?1.43:2.8-1.58*(1-(1-t)**3))
-      this.scareCamera.lookAt(0,-.025,0)
-      const head=this.scareHeads[this.scareIndex]
-      head.rotation.z=lowMotion?-.1:-.12+.043*Math.sin(this.scareTime*32)
-      this.renderer.render(this.scareScene,this.scareCamera)
-      if(this.scareTime>=1.02) {this.mode='ended';this.ui.end(false,CAST[this.scareIndex].name)}
-      return
-    }
+    if(this.mode==='scare'){this.scareFrame(dt);return}
     if(this.mode!=='playing')return
     this.elapsed+=dt
     this.walk(dt)
@@ -175,6 +176,40 @@ export class StudioGame {
     const sec=Math.floor(this.elapsed)
     if(sec!==this.lastSecond){this.ui.tick(sec);this.lastSecond=sec}
     this.renderer.render(this.scene,this.camera)
+  }
+  // The cast member lunges out of the dark, overshoots the lens, twitches like a broken
+  // animatronic while the stage light stutters, then the feed dims behind the end panel.
+  private scareFrame(dt:number){
+    const t=this.scareTime+=dt, end=1.55, motion=this.scareMotion
+    const cam=this.scareCamera, head=this.scareHeads[this.scareIndex]
+    const lunge=Math.min(1,t/.22), u=lunge-1
+    const overshoot=1+3.2*u**3+2.2*u**2
+    const hit=Math.max(0,t-.17), impact=t>.17?Math.exp(-hit*2.6):0
+    const punch=Math.exp(-(((t-.2)/.075)**2))
+    const amp=motion?.075*impact+.01*Number(t>.17):0
+    const sx=Math.sin(t*61)+.6*Math.sin(t*97+1.3), sy=Math.sin(t*73+.7)+.5*Math.sin(t*113)
+    cam.position.set(sx*amp*.6,sy*amp*.5,motion?3.7-2.42*overshoot:1.36)
+    cam.lookAt(0,-.025,0)
+    cam.rotateZ(sx*amp*1.5)
+    cam.fov=55+(motion?10*punch:0);cam.updateProjectionMatrix()
+    this.twitchTime-=dt
+    if(this.twitchTime<=0){
+      this.twitch.set(Math.random()-.5,Math.random()-.5,Math.random()-.5)
+      this.twitchTime=.05+Math.random()*.1
+    }
+    const jerk=motion?Math.min(1,hit*3):0
+    head.rotation.set(-(1-lunge)*.4*Number(motion)+this.twitch.x*.16*jerk,this.twitch.y*.24*jerk,-.12+(this.twitch.z*.1+.04*Math.sin(t*32))*jerk)
+    head.scale.setScalar(1+(motion?.09*punch:0))
+    // Two short light dips stay well under three flashes a second.
+    const dip=motion && ((t>.55&&t<.61)||(t>.98&&t<1.04)) ? .22 : 1
+    const fade=.3+.7*T.MathUtils.clamp((end-t)/.32,0,1)
+    this.scareKey.intensity=18*dip*fade
+    this.scareSky.intensity=1.3*dip*fade
+    this.scareRim.intensity=20*fade*(1+.7*punch)
+    const bg=this.scareScene.background as T.Color
+    bg.copy(this.scareBackground).lerp(SCARE_RED,.85*impact).multiplyScalar(fade)
+    this.renderer.render(this.scareScene,cam)
+    if(t>=end){this.mode='ended';this.ui.end(false,CAST[this.scareIndex].name)}
   }
   private walk(dt:number){
     const down=(s:string)=>Number(this.keys.has(s))
@@ -242,7 +277,8 @@ export class StudioGame {
       c.arms.forEach((a,k)=>a.rotation.x=Math.sin(c.stride+k*Math.PI)*.33)
       c.feet.forEach((f,k)=>f.rotation.x=-Math.sin(c.stride+k*Math.PI)*.34)
       if(distance<.92 && sees){
-        this.mode='scare';this.scareTime=0;this.scareIndex=i;this.clearInput()
+        this.mode='scare';this.scareTime=0;this.scareIndex=i;this.twitchTime=0;this.twitch.set(0,0,0);this.showingScare=true
+        this.scareMotion=!matchMedia('(prefers-reduced-motion: reduce)').matches;this.clearInput()
         this.scareHeads.forEach((h,k)=>h.visible=i===k);this.ui.scare();this.audio.running(false);this.audio.scare()
         return
       }
