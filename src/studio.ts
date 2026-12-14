@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOOR, TILE, ITEMS, open } from './layout'
-import { box, cyl, group, oval, paint, rod, shape, equipment } from './models'
+import { box, cyl, group, paint, rod, shape, equipment } from './models'
 
 function painted(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c=document.createElement('canvas');c.width=w;c.height=h
