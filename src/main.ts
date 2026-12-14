@@ -69,7 +69,7 @@ function pauseMenu(){
   panel('PLAYBACK PAUSED','On a break','<p>Your equipment is safe. Resume to return to the same spot.</p>',[['Resume',resume],['How to play',howTo],['Title screen',titleScreen]],resume)
 }
 function titleScreen(){
-  game?.stop();session=false;screen.classList.remove('session','hunted');document.body.classList.remove('in-game')
+  game?.stop();session=false;screen.classList.remove('session','hunted','scare');document.body.classList.remove('in-game')
   hidePanel();hud.hidden=true;lobby.hidden=false;resetCards();resetTouch()
   $('#clock').textContent='00:00:00';$('#feed-name').innerHTML='CAM 01 <em>/</em> STUDIO FEED';status('SYSTEM READY')
   $('#start').focus({preventScroll:true})
@@ -92,16 +92,16 @@ async function start(){
         near(i){const el=$('#interact');el.hidden=i<0;if(i>=0)el.textContent=(touch?'Collect ':'[ E ]  Collect ')+ITEMS[i].name.toLowerCase()},
         threat(on){screen.classList.toggle('hunted',on);status(on?'CAST NEARBY':'RECORDING')},
         tick(s){seconds=s;$('#clock').textContent=formatTime(s)},
-        scare(){hud.hidden=true;status('SIGNAL LOST')},
+        scare(){hud.hidden=true;screen.classList.add('scare');status('SIGNAL LOST')},
         end(won,name){
-          hud.hidden=true;screen.classList.remove('hunted');status(won?'ALL GEAR RECOVERED':'END OF TAPE')
+          hud.hidden=true;screen.classList.remove('hunted','scare');status(won?'ALL GEAR RECOVERED':'END OF TAPE')
           const s=found+' / 3 recovered · '+formatTime(seconds)
           panel(won?'RECORDING COMPLETE':'SIGNAL LOST',won?'That’s a wrap.':'End of tape.',won?'<p>You recovered all three pieces of equipment and made it out of the studio.</p><p class="hint">'+s+'</p>':'<p>'+name+' caught you on the soundstage.</p><p class="hint">'+s+'</p>',[[won?'Play again':'Try again',start],['Title screen',titleScreen]])
         },
       })
     }
     resetCards();resetTouch();hidePanel();session=true;seconds=0;tape++;status('RECORDING')
-    lobby.hidden=true;hud.hidden=false;screen.classList.add('session');screen.classList.remove('hunted');document.body.classList.add('in-game')
+    lobby.hidden=true;hud.hidden=false;screen.classList.add('session');screen.classList.remove('hunted','scare');document.body.classList.add('in-game')
     $('#feed-name').innerHTML='CAM 01 <em>/</em> LIVE';$('#tape').textContent='TAPE '+String(tape).padStart(3,'0')
     if(touch)screen.scrollIntoView({block:'start'})
     game.start();notice(touch?'Drag to look · Joystick to move · Find all 3 items':'WASD to move · Mouse or ← → to look · E to collect',5200)
